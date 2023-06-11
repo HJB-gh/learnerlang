@@ -1,0 +1,14 @@
+A.
+1+1. - adds 1 and 1, prints the result (2).
+[1|[2|[3|[]]]]. - A list processing statement.  Basically a series of nested
+                  constructors. all building towards the list [1,2,3] from the
+                  empty list. Demonstrates recursive definition of lists, as
+                  page 24.
+
+B.
+
+C.
+
+D.
+
+E.
