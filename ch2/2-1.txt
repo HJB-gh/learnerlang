@@ -6,9 +6,37 @@ A.
                   page 24.
 
 B.
+A is initially unbound so A=1 works - A becomes bound to 1.
+B is initially unbound so B=2 works - B becomes boudn to 2.
+A + B. invokes the addition operator on two bound variables, so it works and
+prints 3.
+A = A+1 doesn't work, as A is already bound (to 1)
 
 C.
+The outcome of this exercise depends on whether or not you're using the same
+shell session that you completed B in.
+If you are then:
+L = [A|[2,3]] constructs a new well-formed list by using the bound variable A, the cons
+operator, and an existing list.
+[[3,2]|1]. Works, but does not produce or print a well formed list.
+[H|T] = L. uses pattern matching and cons to bind variables H and T to the
+head and tail parts of the list L.
+If you weren't using the same shell session, then the first and last expression
+fail with a syntax error - A is unbound, and therefore so is L.
 
 D.
+B = 2. prints 2, binds B to 2.
+B = 2. (again), B already bound to 2, but it matches successfully so it prints.
+2 = B. B is bound to 2, so checking B's value against a literal 2 matches
+        successfully and it prints.
+B = C. Fails, C is unbound, can't be matched.
+C = B. Succeeds, C is unbound, and is bound to (the value of) B.
+B = C. Succeeds, B and C are bound to the same value.
 
 E.
+First line binds Person to a tuple containing a list of personal details.
+Second line is interesting. The atom is used to match the first member atom of
+the Person variable, and the constitutate variables of this 'matcher' tuple
+are bound to the values in Person.
+Name. prints "Mike" - the value of the Person tuple corresponding to the Name
+variable of the 'matcher' tuple.

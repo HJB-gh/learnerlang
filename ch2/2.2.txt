@@ -1,0 +1,3 @@
+Calling demo:times(3,5) doesn't work - times never gets exported.
+Calling double without also specifying the module doesn't work, as this is
+not a BIF.
