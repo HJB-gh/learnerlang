@@ -1,0 +1,27 @@
+Assume you program has to map an atom to an integer representing a day of the
+week. A defensive programming approach with a catch-all clause would like
+this:
+convert(Day) ->
+  case Day of 
+    monday      -> 1;
+    tuesday     -> 2;
+    wednesday   -> 3;
+    thursday    -> 4;
+    friday      -> 5;
+    saturday    -> 6;
+    sunday      -> 7;
+    Other       -> {error, unknown_day}
+  end.
+We strongly recommend against this approach. It is better to make your program
+terminate in the convert function with a 'clause error' , because the error is
+apparent at the point where it occured.
+
+The alternative is to handle the error by returning an error value, but then every
+function that calls convert/1 will have to handle the error, or risk there being
+an arithmetical error, due to the result of convert being a tuple rather than
+an integer.
+
+In the past, defensive programming like this has left us searching in 2-mil line
+code bases looking fo rthe function that returned the error tuple that cause a 
+bad match error in a completely different part of the system.
+
