@@ -7,8 +7,18 @@ new() ->
 destroy(Db) ->
   ok.
 
+write(Key, Element, Db) when length(Db) == 0 ->
+  [{Key, Element}];
+
 write(Key, Element, Db) ->
-  asdf.
+  %Element should update if key exists
+  %Otherwise insert at the end of the list
+  %This isn't tail recursive, bad performance
+  [H | T] = Db,
+  case Key == element(1, H) of
+    true -> [{Key, Element} | T];
+    false -> [write(Key, Element, T) | Db];
+  end.
 
 delete(Key, Db) ->
   asdf.
