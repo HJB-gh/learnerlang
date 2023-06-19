@@ -15,9 +15,9 @@ write(Key, Element, Db) ->
   %Otherwise insert at the end of the list
   %This isn't tail recursive, bad performance
   [H | T] = Db,
-  case Key == element(1, H) of
+  case (Key == element(1, H)) of
     true -> [{Key, Element} | T];
-    false -> [write(Key, Element, T) | Db];
+    false -> [Db | write(Key, Element, T)]
   end.
 
 delete(Key, Db) ->
