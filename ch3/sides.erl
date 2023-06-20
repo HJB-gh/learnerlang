@@ -1,4 +1,4 @@
--module(three_three).
+-module(sides).
 -export([ib/1, eib/1]).
 
 %integers between 1 and N.

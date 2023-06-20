@@ -1,4 +1,4 @@
--module(three_one).
+-module(eval).
 -export([sum/1, sum/2]).
 
 sum(X) when is_integer(X) and (X > 0) ->

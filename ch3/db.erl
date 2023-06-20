@@ -1,4 +1,4 @@
--module(three_four).
+-module(db).
 -export([new/0, destroy/1, write/3, delete/2, read/2, match/2]).
 
 new() ->
@@ -41,7 +41,8 @@ read(Key, Db) ->
     false -> read(Key, T)
   end.
 
-match(Element, Db when length(Db) == 0 ->
+%should I be pattern matching against the empty list?
+match(Element, Db) when length(Db) == 0 ->
   []; 
   
 match(Element, Db) ->
