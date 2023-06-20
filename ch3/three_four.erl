@@ -13,11 +13,10 @@ write(Key, Element, Db) when length(Db) == 0 ->
 write(Key, Element, Db) ->
   %Element should update if key exists
   %Otherwise insert at the end of the list
-  %This isn't tail recursive, bad performance
   [H | T] = Db,
   case (Key == element(1, H)) of
     true -> [{Key, Element} | T];
-    false -> [Db | write(Key, Element, T)]
+    false -> [H | write(Key, Element, T)]
   end.
 
 delete(Key, Db) ->
