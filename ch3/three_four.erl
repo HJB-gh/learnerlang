@@ -10,6 +10,7 @@ destroy(Db) ->
 write(Key, Element, Db) when length(Db) == 0 ->
   [{Key, Element}];
 
+%not very efficient, just traverse the list until you find the element or not.
 write(Key, Element, Db) ->
   %Element should update if key exists
   %Otherwise insert at the end of the list
@@ -19,11 +20,26 @@ write(Key, Element, Db) ->
     false -> [H | write(Key, Element, T)]
   end.
 
+delete(Key, Db) when length(Db) == 0 ->
+  [];
+
+%kind of like the write function but not.
 delete(Key, Db) ->
-  asdf.
+  [H | T] = Db,
+  case (Key == element(1,H)) of
+    true -> T;
+    false -> [H | delete(Key, T)]
+  end.
+
+read(Key, Db) when length(Db) == 0 ->
+  {error, instance};
 
 read(Key, Db) ->
-  asdf.
+  [H | T] = Db,
+  case (Key == element(1,H)) of
+    true -> {ok, element(2,H)};
+    false -> read(Key, T)
+  end.
 
 match(Element, Db) ->
   asdf.
