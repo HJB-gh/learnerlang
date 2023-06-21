@@ -18,12 +18,17 @@ reverse([]) ->
 reverse(List) when length(List) == 1 ->
   List;
 
+%concat operator is apparently not very efficient, not sure how to do this
+%better
 reverse(List) ->
   [H | T] = List,
   reverse(T) ++ [H].
 
+%this makes assumptions about clean input
+concatenate([]) -> [];
 concatenate(List) ->
-  List.
+  [H | T] = List,
+  H ++ concatenate(T). 
 
 flatten(List) ->
   List.
