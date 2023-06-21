@@ -29,6 +29,22 @@ concatenate([]) -> [];
 concatenate(List) ->
   [H | T] = List,
   H ++ concatenate(T). 
+%The book (page 84) mentions using a helper function for this, but I've got
+%no idea what good that would do. Any helper function I write would still
+%need to traverse a list in order to join it's elements to the other list using
+%cons.
+%
+%I think this link explains things nicely:
+%https://www.erlang.org/doc/efficiency_guide/listhandling
 
+flatten([]) ->
+  [];
 flatten(List) ->
-  List.
+  CList = concatenate(List),
+  [H | T] = CList,
+  %is the head another list?
+  case (is_list(H)) of
+    true -> flatten(H);
+    false -> [H] ++ flatten(T)
+  end.
+
