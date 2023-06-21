@@ -20,7 +20,7 @@ write(Key, Element, Db) ->
     false -> [H | write(Key, Element, T)]
   end.
 
-delete(Key, Db) when length(Db) == 0 ->
+delete(Key, []) ->
   [];
 
 %kind of like the write function but not.
@@ -31,7 +31,7 @@ delete(Key, Db) ->
     false -> [H | delete(Key, T)]
   end.
 
-read(Key, Db) when length(Db) == 0 ->
+read(Key, []) ->
   {error, instance};
 
 read(Key, Db) ->
@@ -42,7 +42,7 @@ read(Key, Db) ->
   end.
 
 %should I be pattern matching against the empty list?
-match(Element, Db) when length(Db) == 0 ->
+match(Element, []) ->
   []; 
   
 match(Element, Db) ->
