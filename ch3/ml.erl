@@ -26,16 +26,22 @@ reverse(List) ->
 
 %this makes assumptions about clean input
 concatenate([]) -> [];
-concatenate(List) ->
-  [H | T] = List,
-  H ++ concatenate(T). 
+concatenate([H | []]) -> H;
+concatenate([H | T]) ->
+  concat_helper(H, concatenate(T)).
 %The book (page 84) mentions using a helper function for this, but I've got
 %no idea what good that would do. Any helper function I write would still
 %need to traverse a list in order to join it's elements to the other list using
 %cons.
-%
+%Later:
 %I think this link explains things nicely:
 %https://www.erlang.org/doc/efficiency_guide/listhandling
+%need to write a concatenation helper.
+
+concat_helper([H | []], Tail) ->
+  [H | Tail];
+concat_helper([H | T], Tail) ->
+  [H | concat_helper(T, Tail)].
 
 flatten([]) ->
   [];
