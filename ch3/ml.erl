@@ -25,6 +25,7 @@ reverse(List) ->
   reverse(T) ++ [H].
 
 %this makes assumptions about clean input
+%concatenate is designed to operate on a list of lists, as per the book
 concatenate([]) -> [];
 concatenate([H | []]) -> H;
 concatenate([H | T]) ->
@@ -36,21 +37,22 @@ concatenate([H | T]) ->
 %Later:
 %I think this link explains things nicely:
 %https://www.erlang.org/doc/efficiency_guide/listhandling
-%need to write a concatenation helper.
-
+%all this helper does is concatenate two lists using a recursively applied
+%cons operator
+concat_helper([],[]) -> [];
+  %degenerate case which should technically be handled. Uncovered by using
+  %the concatenate function in flatten
 concat_helper([H | []], Tail) ->
   [H | Tail];
 concat_helper([H | T], Tail) ->
   [H | concat_helper(T, Tail)].
 
-flatten([]) ->
-  [];
-flatten(List) ->
-  CList = concatenate(List),
-  [H | T] = CList,
-  %is the head another list?
-  case (is_list(H)) of
-    true -> flatten(H);
-    false -> [H] ++ flatten(T)
+%flatten list of lists. This will end up with some redundant traversals.
+%one optimization: Check for nested lists, if the base list is already flat we
+%can exit early
+flatten([]) -> [];
+flatten([H | T]) ->
+  case is_list(H) of 
+    true -> concatenate([flatten(H), flatten(T)]);
+    false -> [H | flatten(T)]
   end.
-
