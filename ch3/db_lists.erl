@@ -2,6 +2,7 @@
 -export([new/0, destroy/1, write/3, delete/2, read/2, match/2]).
 %exercise 3.7 - reimplement that toy database using the lists module instead
 %               of writing the functions from scratch
+%none of these functions do any input or sanity checking. 
 new() -> [].
 
 destroy(Db) -> ok.
@@ -19,7 +20,9 @@ read(Key, Db) ->
     false -> {ok, element(2,T)}
   end.
 
-%should I be pattern matching against the empty list?
+%as far as I can see there isn't a lists: function that makes this match
+%operation any more convenient or neater that it already is. So I'm leaving it
+%like this.
 match(Element, []) ->
   []; 
   
