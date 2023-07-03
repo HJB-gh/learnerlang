@@ -17,11 +17,14 @@ quick([H | T]) ->
   lists:append(quick(Lesser), [H | quick(Greater)]).
 
 merge([]) -> [];
+merge([H | []]) -> [H];
 merge(List) ->
   %stuff goes here
   Split = lists:split(length(List) div 2, List),
-  merge_help(element(1,Split), element(2,Split)).
+  merge_help(merge(element(1,Split)),
+             merge(element(2,Split))).
 
 %This is the part of a merge sort that actually does the work.
-merge_help(AList, BList) ->
+%invoke this recursively with different args depending on the value of Ha < Hb
+merge_help([Ha | Ta], [Hb | Tb]) ->
  false. %implement this later
