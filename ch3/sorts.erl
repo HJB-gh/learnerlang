@@ -26,5 +26,11 @@ merge(List) ->
 
 %This is the part of a merge sort that actually does the work.
 %invoke this recursively with different args depending on the value of Ha < Hb
+merge_help([H | T], []) -> [H | T];
+merge_help([], [H | T]) -> [H | T];
+%this assumes that the two lists are already themselves sorted
 merge_help([Ha | Ta], [Hb | Tb]) ->
- false. %implement this later
+  case (Ha < Hb) of
+    true -> [Ha | merge_help(Ta, [Hb | Tb])];
+    false -> [Hb | merge_help([Ha | Ta], Tb)]
+  end.
