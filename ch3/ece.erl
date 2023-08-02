@@ -15,9 +15,9 @@ parse_helper([H | T], Stack) when length(Stack) == 0, H == ')' ->
   {error, unmatched_parens};
 parse_helper([H | T], Stack) -> 
   if
-    H == '(' -> parse_helper(T, [H|Stack]); %effectively push
-    H == ')' -> [Sh | St] = Stack, parse_helper(T, St); %I think this works as a pop?
-    true -> parse_helper(T, Stack) %Skip non-paren character
+    H == $( -> parse_helper(T, [H|Stack]); %effectively push
+    H == $) -> [Sh | St] = Stack, parse_helper(T, St); %I think this works as a pop?
+    true -> io:fwrite("no paren~n"), parse_helper(T, Stack) %Skip non-paren character
   end.
 
 eval(Exp) -> Exp.
