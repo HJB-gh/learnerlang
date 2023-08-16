@@ -4,6 +4,10 @@
 
 parse(Exp) -> parse_helper(Exp, 0).
 
+%I should be tokenizing the string first, it'll make syntax checking easier.
+%this parse_helper can then be used to generate a kind of AST
+%There might be a splitter or tokenizer function available in a standard library
+%module - specifically try looking at strings, lists and arrays at https://erlang.org
 parse_helper([], 0) -> {ok, no_unmatched_parens};
 parse_helper([], Acc) when is_integer(Acc), Acc /= 0 -> 
   {error, unmatched_parens};
