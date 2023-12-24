@@ -1,0 +1,2 @@
+The following notes cover errors and exits in erlang.
+<TODO>
