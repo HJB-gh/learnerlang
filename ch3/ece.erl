@@ -33,7 +33,8 @@ lex([H | T], Acc) ->
     H == $* -> [{op, multi} | lex(T, Acc)];
     H == $/ -> [{op, divide} | lex(T, Acc)];
     H == $. -> [{ooak, decimal} | lex(T, Acc)];%the decimal is a one-of-a-kind symbol here
-%need a numeral lexer?
+%need a numeral lexer? - nope try the re: module (for regex)
+%also need to handle whitespace properly
 %maybe add modulo and exponentiation?
 %how do I do numbers? Specific helper func? - I reckon so?
 %true -> will become the 'unrecognized' character statement
