@@ -3,6 +3,7 @@
 -module(ece).
 -export([parse/1, eval/1, pretty_print/1, c/1, sim/1, simp/1]).
 -import(io_lib, [char_list/1]). %for char_list
+-import(re, [run/2]).
 
 %parsing normally just means syntax analysis
 %char_list is good enough for this code
@@ -22,23 +23,24 @@ lex([], Acc) when is_integer(Acc), Acc /= 0 ->
 lex([_H | _T], Acc) when is_integer(Acc), Acc < 0 ->
   [{error, unmatched_parens}];
 lex([H | T], Acc) -> 
-  if
+  case H of 
 %begin building the token list here.
-    H == $( -> [{paren, open} | lex(T, Acc+1)]; %effectively push
-    H == $) -> [{paren, close} | lex(T, Acc-1)];
-%remaining character types need to go here
-    H == $+ -> [{op, add} | lex(T, Acc)];
-    H == $- -> [{op, sub} | lex(T, Acc)];
-    H == $~ -> [{op, unary_minus} | lex(T, Acc)];
-    H == $* -> [{op, multi} | lex(T, Acc)];
-    H == $/ -> [{op, divide} | lex(T, Acc)];
-    H == $. -> [{ooak, decimal} | lex(T, Acc)];%the decimal is a one-of-a-kind symbol here
-%need a numeral lexer? - nope try the re: module (for regex)
-%also need to handle whitespace properly
-%maybe add modulo and exponentiation?
-%how do I do numbers? Specific helper func? - I reckon so?
-%true -> will become the 'unrecognized' character statement
-    true -> [{some, thing} | lex(T, Acc)] %Skip non-paren character
+    $( -> [{paren, open} | lex(T, Acc+1)]; %effectively push
+    $) -> [{paren, close} | lex(T, Acc-1)];
+    %remaining character types need to go here
+    $+ -> [{op, add} | lex(T, Acc)];
+    $- -> [{op, sub} | lex(T, Acc)];
+    $~ -> [{op, unary_minus} | lex(T, Acc)];
+    $* -> [{op, multi} | lex(T, Acc)];
+    $/ -> [{op, divide} | lex(T, Acc)];
+    $. -> [{separator, decimal} | lex(T, Acc)];
+    $  -> lex(T, Acc);%skip whitespace
+%This might be a stupid way to do things
+    _  -> Taken = string:take([H | T], lists:seq($0, $9)),
+         case element(1,Taken) of
+           "" -> [{unknown, H} | lex(T, Acc)];
+           Nn -> [{numstr, Nn} | lex(element(2,Taken), Acc)]
+         end 
   end.
 
 eval(Exp) -> Exp.
