@@ -30,6 +30,8 @@ parse(Exp) -> parse(lex(Exp, 0), {root}).
 %What is the AST going to actually look like? Nodes will be structured as follows:
 %{operator, operand1, operand2} where operands 1 and 2 could be subexpressions.
 %The only exception to this is going to be the unary negative operator.
+%what do I do about invalid numbers? like 3.4.5?
+%check for unknown tokens first?
 parse([], AST) ->
   AST;
 parse([H | T], AST) when element(1, H) == op ->
@@ -37,6 +39,7 @@ parse([H | T], AST) when element(1, H) == op ->
   AST;
 parse([H | T], AST) when element(1, H) == separator;
                         element(1, H) == numstr ->
+  K = parse_num([H | T]),
   AST;
 parse([H | T], AST) when element(1, H) == paren ->
   AST;
@@ -46,7 +49,20 @@ parse([H | _T], AST) when element(1, H) == unknown ->
 
 %helper function for parsing numbers, takes token list from lex
 %returns num node and remaining Tail
-parse_num([H | T], NumNode) -> T.
+%Erlang string ops lol. I haven't even tested it and I already want to re-write
+%this ugly function. Probably split separator handling and numeral string
+%handling into to guarded clauses.
+parse_num(N) -> parse_num(N, []).
+parse_num([H | T], NumTokens) when element(1, H) == separator;
+                                 element(1, H) == numstr ->
+  parse_num(T, [NumTokens | [H]]); %potentially horribly inefficient
+parse_num(T, NumTokens) -> %unguarded, could cause issue?
+  %need to do type conversion here, then return {numNode, T} or a syntax error
+  NumStr = unicode:characters_to_list(NumTokens), 
+  %I've checked on the command line, string:to_float is probably not appropriate
+  %given the way it handles strings like "7.7.7" or ".7"
+  NumFloat = string:to_float(NumStr),
+  {{num, NumFloat}, T}.
 
 
 %I should be lexing the string first, it'll make syntax checking easier.
