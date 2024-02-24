@@ -8,11 +8,9 @@
 %parsing normally just means syntax analysis
 %char_list is good enough for this code
 parse(Exp) -> parse(lex(Exp, 0), {root}).
-    %true -> parse(lex(Exp, 0)); %lex it first
-    %false -> io:write(Exp) %at this point Exp should just be a list of tokens
-  %end;
 
-%how do I enforce PE(DM)(AS)?  
+%how do I enforce PE(DM)(AS)?  - Pratt Parsing.
+%https://journal.stuffwithstuff.com/2011/03/19/pratt-parsers-expression-parsing-made-easy/
 %is erlange:append_element even a good idea? Is a good way to use
 %tuples?
 %I need to think about how I'm going to parse this.
@@ -32,21 +30,28 @@ parse(Exp) -> parse(lex(Exp, 0), {root}).
 %The only exception to this is going to be the unary negative operator.
 %what do I do about invalid numbers? like 3.4.5?
 %check for unknown tokens first?
-parse([], AST) ->
-  AST;
-parse([H | T], AST) when element(1, H) == op ->
-  %it's a operator, handle as appropriate.
-  AST;
-parse([H | T], AST) when element(1, H) == separator;
-                        element(1, H) == numstr ->
-  K = parse_num([H | T]),
-  AST;
-parse([H | T], AST) when element(1, H) == paren ->
-  AST;
-parse([H | _T], AST) when element(1, H) == unknown ->
-  erlang:append_element(AST, {error, H})
+parse([H | T], AST) ->
+  %proceed in two 'phases'. This isn't efficient but it makes parsing easier
+  %to think about
+  %phase 1: check for unknown tokens, generate number nodes from separator and
+  %numstr tokens. This could be viewed as a second round of lexing.
+  U = check_unknown([H | T]),
+  case U of
+    true -> {error, unknown_tokens};
+    false -> AST %'squish' numstr tokens here, then invoke Pratt parser
+  end
   .
 
+check_unknown([H | T]) when element(1, H) == unknown ->
+  io:fwrite("Error, unknown token: ~c~n", [element(2,H)]),
+  check_unknown(T),
+  %write it here. In a real lexer it would be more sensible to collect all the
+  %unknown tokens first, then print them with metadata. But this isn't a real
+  %lexer.
+  true;
+check_unknown([_H | T]) -> check_unknown(T); %unguarded func might cause issues
+check_unknown([]) -> false.
+ 
 %helper function for parsing numbers, takes token list from lex
 %returns num node and remaining Tail
 %Erlang string ops lol. I haven't even tested it and I already want to re-write
