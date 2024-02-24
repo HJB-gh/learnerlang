@@ -1,17 +1,53 @@
 %Exercise 3-8: Evaluating and compiling expressions.
 %need four main bits, lexer, parser, transformer/generator, stack machine
 -module(ece).
--export([parse/1, eval/1, pretty_print/1, c/1, sim/1, simp/1]).
--import(io_lib, [char_list/1]). %for char_list
+-export([parse/1, eval/1, pretty_print/1, comp/1, sim/1, simp/1]).
+-import(io_lib, [char_list/1]).
 -import(re, [run/2]).
 
 %parsing normally just means syntax analysis
 %char_list is good enough for this code
-parse(Exp) ->
-  case io_lib:char_list(Exp) of
-    true -> parse(lex(Exp, 0)); %lex it first
-    false -> io:write(Exp) %at this point Exp should just be a list of tokens
-  end.
+parse(Exp) -> parse(lex(Exp, 0), {root}).
+    %true -> parse(lex(Exp, 0)); %lex it first
+    %false -> io:write(Exp) %at this point Exp should just be a list of tokens
+  %end;
+
+%how do I enforce PE(DM)(AS)?  
+%is erlange:append_element even a good idea? Is a good way to use
+%tuples?
+%I need to think about how I'm going to parse this.
+%Some things to consider:
+% Parenthetical groupings.
+% PEDMAS - worry about this later, get a basic parser working.
+% Negative unary operators.
+% valid token sequences.
+% unexpected tokens?
+% maybe have a unique function for each type of token? Is that stupid?
+%THOUGHTS HAVE OCCURRED: This is basically going to look like the reverse
+%of a stack machine. There's three primary goals here - identifying raw operands,
+%identifying subexpressions, and grouping them with the correct operators.
+%encountering an open paren should call parse again on the sub expr
+%What is the AST going to actually look like? Nodes will be structured as follows:
+%{operator, operand1, operand2} where operands 1 and 2 could be subexpressions.
+%The only exception to this is going to be the unary negative operator.
+parse([], AST) ->
+  AST;
+parse([H | T], AST) when element(1, H) == op ->
+  %it's a operator, handle as appropriate.
+  AST;
+parse([H | T], AST) when element(1, H) == separator;
+                        element(1, H) == numstr ->
+  AST;
+parse([H | T], AST) when element(1, H) == paren ->
+  AST;
+parse([H | _T], AST) when element(1, H) == unknown ->
+  erlang:append_element(AST, {error, H})
+  .
+
+%helper function for parsing numbers, takes token list from lex
+%returns num node and remaining Tail
+parse_num([H | T], NumNode) -> T.
+
 
 %I should be lexing the string first, it'll make syntax checking easier.
 %this list can then be used to generate a kind of AST
@@ -30,11 +66,11 @@ lex([H | T], Acc) ->
     %remaining character types need to go here
     $+ -> [{op, add} | lex(T, Acc)];
     $- -> [{op, sub} | lex(T, Acc)];
-    $~ -> [{op, unary_minus} | lex(T, Acc)];
+    $~ -> [{op, unary_minus} | lex(T, Acc)];%indicate a negative term
     $* -> [{op, multi} | lex(T, Acc)];
     $/ -> [{op, divide} | lex(T, Acc)];
     $. -> [{separator, decimal} | lex(T, Acc)];
-    $  -> lex(T, Acc);%skip whitespace
+    $  -> lex(T, Acc);%skip whitespace, idk if that's actually how it works
 %This might be a stupid way to do things
     _  -> Taken = string:take([H | T], lists:seq($0, $9)),
          case element(1,Taken) of
@@ -47,7 +83,7 @@ eval(Exp) -> Exp.
 
 pretty_print(Exp) -> Exp.
 
-c(Exp) -> Exp.
+comp(Exp) -> Exp.
 
 sim(Code) -> Code.
 
