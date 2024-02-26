@@ -1,0 +1,16 @@
+From page 90.
+A common error when you start programming Erlang is to forget that the third
+argument to the spawn func is a list of args. If you want to spawn a function
+m:f/1 with arg a, the call looks like spawn(m,f,[a])
+not:
+spawn(m,f,a)
+
+In general, a receive statement has the following form:
+
+receive
+  Pattern1 when Guard1 -> exp11, .., exp1n;
+  Pattern2 when Guard2 -> exp21, .., exp2n;
+  ...
+  Other                -> expn1, .., expnn
+end
+
