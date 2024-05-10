@@ -9,6 +9,7 @@
 %char_list is good enough for this code
 parse(Exp) -> parse(lex(Exp, 0), {root}).
 
+%where the fuck did I get to with this? 
 %how do I enforce PE(DM)(AS)?  - Pratt Parsing.
 %https://journal.stuffwithstuff.com/2011/03/19/pratt-parsers-expression-parsing-made-easy/
 %is erlange:append_element even a good idea? Is a good way to use
@@ -21,11 +22,6 @@ parse(Exp) -> parse(lex(Exp, 0), {root}).
 % valid token sequences.
 % unexpected tokens?
 % maybe have a unique function for each type of token? Is that stupid?
-%THOUGHTS HAVE OCCURRED: This is basically going to look like the reverse
-%of a stack machine. There's three primary goals here - identifying raw operands,
-%identifying subexpressions, and grouping them with the correct operators.
-%encountering an open paren should call parse again on the sub expr
-%What is the AST going to actually look like? Nodes will be structured as follows:
 %{operator, operand1, operand2} where operands 1 and 2 could be subexpressions.
 %The only exception to this is going to be the unary negative operator.
 %what do I do about invalid numbers? like 3.4.5?
@@ -45,8 +41,8 @@ parse([H | T], AST) ->
 check_unknown([H | T]) when element(1, H) == unknown ->
   io:fwrite("Error, unknown token: ~c~n", [element(2,H)]),
   check_unknown(T),
-  %write it here. In a real lexer it would be more sensible to collect all the
-  %unknown tokens first, then print them with metadata. But this isn't a real
+  %write it here. In a real world lexer it would be more sensible to collect all the
+  %unknown tokens first, then print them with metadata. But this isn't a real world
   %lexer.
   true;
 check_unknown([_H | T]) -> check_unknown(T); %unguarded func might cause issues
@@ -109,3 +105,15 @@ comp(Exp) -> Exp.
 sim(Code) -> Code.
 
 simp(Code) -> Code.
+
+%precedence 'table' helper function
+p(T) when element(2,T) == unary_minus -> 7; %not in pemdas, make it work.
+p(T) when element(1,T) == paren ->  6; %Parentheses
+%exponention not implemented          E
+p(T) when element(2,T) == multi ->  5; %Multiplication
+p(T) when element(2,T) == divide -> 4; %Division
+p(T) when element(2,T) == add ->    3; %Addition
+p(T) when element(2,T) == sub ->    2; %Subtraction
+%operands - no precedence
+p(T) when element(1,T) == numstr -> 0;
+p(T) when element(1,T) == separator -> 0.
