@@ -9,6 +9,8 @@
 %char_list is good enough for this code
 parse(Exp) -> parse(lex(Exp, 0), {root}).
 
+%I need to understand recursive descent parsing before I can do this right
+
 %where the fuck did I get to with this? 
 %how do I enforce PE(DM)(AS)?  - Pratt Parsing.
 %https://journal.stuffwithstuff.com/2011/03/19/pratt-parsers-expression-parsing-made-easy/
@@ -31,22 +33,16 @@ parse([H | T], AST) ->
   %to think about
   %phase 1: check for unknown tokens, generate number nodes from separator and
   %numstr tokens. This could be viewed as a second round of lexing.
+  %phase 2: actually run a parser over the token 'stream'
   U = check_unknown([H | T]),
   case U of
     true -> {error, unknown_tokens};
-    false -> AST %'squish' numstr tokens here, then invoke Pratt parser
+    false -> pratt([H | T], AST)
   end
   .
 
-check_unknown([H | T]) when element(1, H) == unknown ->
-  io:fwrite("Error, unknown token: ~c~n", [element(2,H)]),
-  check_unknown(T),
-  %write it here. In a real world lexer it would be more sensible to collect all the
-  %unknown tokens first, then print them with metadata. But this isn't a real world
-  %lexer.
-  true;
-check_unknown([_H | T]) -> check_unknown(T); %unguarded func might cause issues
-check_unknown([]) -> false.
+pratt([H | T], AST) -> AST.
+
  
 %helper function for parsing numbers, takes token list from lex
 %returns num node and remaining Tail
@@ -107,13 +103,25 @@ sim(Code) -> Code.
 simp(Code) -> Code.
 
 %precedence 'table' helper function
-p(T) when element(2,T) == unary_minus -> 7; %not in pemdas, make it work.
 p(T) when element(1,T) == paren ->  6; %Parentheses
-%exponention not implemented          E
-p(T) when element(2,T) == multi ->  5; %Multiplication
-p(T) when element(2,T) == divide -> 4; %Division
+%exponention not implemented            E
+p(T) when element(2,T) == divide -> 5; %Division
+p(T) when element(2,T) == multi ->  4; %Multiplication
 p(T) when element(2,T) == add ->    3; %Addition
 p(T) when element(2,T) == sub ->    2; %Subtraction
+                                       %PEDMAS!
 %operands - no precedence
-p(T) when element(1,T) == numstr -> 0;
-p(T) when element(1,T) == separator -> 0.
+p(T) when element(1,T) == num -> 0;
+p(T) when element(1,T) == separator -> 0;
+p(T) when element(2,T) == unary_minus -> 0. %not in pedmas, make it work.
+
+%helper function for logging unknown tokens
+check_unknown([H | T]) when element(1, H) == unknown ->
+  io:fwrite("Error, unknown token: ~c~n", [element(2,H)]),
+  check_unknown(T),
+  %write it here. In a real world lexer it would be more sensible to collect all the
+  %unknown tokens first, then print them with metadata. But this isn't a real world
+  %lexer.
+  true;
+check_unknown([_H | T]) -> check_unknown(T); %unguarded func might cause issues
+check_unknown([]) -> false.
