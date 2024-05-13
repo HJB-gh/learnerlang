@@ -7,10 +7,11 @@ start(M, N, Msg) ->
   RLPid = whereis(ringleader),
   case RLPid of 
     undefined -> io:fwrite("starting ring~n"),
-                 io:fwrite("registering ringleader~n"),
-                 register(ringleader, spawn(ring, eloop, [M, Msg, undefined])),
-                 whereis(ringleader) ! {start, N}, %start the rest
-                 io:fwrite("ringleader registered~n");
+              io:fwrite("registering ringleader~n"),
+              X = spawn(ring, eloop, [M, Msg, undefined]),
+              register(ringleader, X),
+              X ! {start, N}, %start the rest
+              io:fwrite("ringleader registered at ~w~n", [X]);
     _Other -> io:fwrite("ringleader is already registered~n")
   end
   .
@@ -31,7 +32,7 @@ print() ->
   RLPid = whereis(ringleader),
   case RLPid of
     undefined -> {error, "ringleader not registered"};
-    _Other -> RLPid ! print
+    _Other -> RLPid ! print, ok
   end
   .
 
@@ -49,7 +50,11 @@ eloop(M, Msg, Next) ->
       io:fwrite("Error, ring already established~n"),
       eloop(M, Msg, Next);
     print ->
-      Next ! print, %dummy, it's a ring, this is an infinite loop.
+      N = whereis(ringleader),
+      if 
+        Next /= N -> Next ! print;
+        true -> true %ugly catchall, but it stops the errors
+      end,
       mprint(M, Msg),
       eloop(M, Msg, Next);
     stop -> 
