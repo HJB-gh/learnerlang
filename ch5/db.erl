@@ -1,6 +1,6 @@
 %exercise 5-1. Database in recursive loop data
 -module(db).
--export([start/0, stop/0, write/2, delete/1, read/1, match/1]).
+-export([start/0, stop/0, write/2, delete/1, read/1, match/1, tdump/0]).
 -export([init/0]).
 
 %boilerplate for now, fleshed out tomorrow?
@@ -31,7 +31,19 @@ write(Key, Element) ->
   %receive and timeout clause here for handling bad writes? Who cares?
   end.
 
-delete(Key) -> ok.
+tdump() ->
+  Pid = whereis(muh_db),
+  case Pid of
+    undefined -> {error, not_started};
+    _Other -> Pid ! {self(), tdump}, ok
+  end.
+
+delete(Key) -> 
+  Pid = whereis(muh_db),
+  case Pid of
+    undefined -> {error, not_started};
+    _Other -> Pid ! {self(), delete, Key}, ok
+  end.
 
 read(Key) -> {error, not_implemented}.
 
@@ -48,7 +60,11 @@ dbloop(D) ->
       NewD = write_recursor(D, Key, Element),
       dbloop(NewD);  
     {From, delete, Key} ->
-      ok;
+      NewD = del_recursor(D, Key),
+      dbloop(NewD);
+    {From, tdump} -> %dugging, dumps entire D as a string
+      io:fwrite("~p~n", [D]),
+      dbloop(D);
     Eh -> io:fwrite("What?"), ok
   end.
 
@@ -65,4 +81,11 @@ write_recursor(D, Key, Element) ->
     false -> [H | write_recursor(T, Key, Element)]
   end.
  
+del_recursor([], Key) -> [];
+del_recursor(D, Key) ->
+  [H | T] = D,
+  case (Key == element(1, H)) of
+    true -> T;
+    false -> [H | del_recursor(T, Key)]
+  end.
  
