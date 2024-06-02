@@ -13,7 +13,8 @@ start() ->
 
 %'information hiding' function - lets me avoid exporting dbloop.
 init() -> dbloop([]).
-
+%These interface functions could probably be refactored into a much nicer
+%structure with less code repetition
 stop() ->
   Pid = whereis(muh_db),
   case Pid of
@@ -45,7 +46,19 @@ delete(Key) ->
     _Other -> Pid ! {self(), delete, Key}, ok
   end.
 
-read(Key) -> {error, not_implemented}.
+read(Key) -> 
+  Pid = whereis(muh_db),
+  case Pid of
+    undefined -> {error, not_started};
+    _Other -> Pid ! {self(), read, Key},
+              receive
+                {reply, R} -> R
+              after
+                5000 -> {error, timeout}
+              end
+  end.
+
+
 
 match(Element) -> {error, not_implemented}.
 
@@ -62,6 +75,10 @@ dbloop(D) ->
     {From, delete, Key} ->
       NewD = del_recursor(D, Key),
       dbloop(NewD);
+    {From, read, Key} -> 
+      Response = read_recursor(D, Key),
+      From ! {reply, Response},
+      dbloop(D);
     {From, tdump} -> %dugging, dumps entire D as a string
       io:fwrite("~p~n", [D]),
       dbloop(D);
@@ -87,5 +104,13 @@ del_recursor(D, Key) ->
   case (Key == element(1, H)) of
     true -> T;
     false -> [H | del_recursor(T, Key)]
+  end.
+
+read_recursor([], Key) -> {error, instance};
+read_recursor(D, Key) ->
+  [H | T] = D,
+  case (Key == element(1, H)) of
+    true -> {ok, H};
+    false -> read_recursor(T, Key)
   end.
  
