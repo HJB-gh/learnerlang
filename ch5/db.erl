@@ -58,9 +58,17 @@ read(Key) ->
               end
   end.
 
-
-
-match(Element) -> {error, not_implemented}.
+match(Element) -> 
+  Pid = whereis(muh_db),
+  case Pid of
+    undefined -> {error, not_started};
+    _Other -> Pid ! {self(), match, Element},
+              receive
+                {reply, R} -> R
+              after
+                5000 -> {error, timeout}
+              end
+  end.
 
 dbloop(D) ->
   receive
@@ -81,6 +89,10 @@ dbloop(D) ->
       dbloop(D);
     {From, tdump} -> %dugging, dumps entire D as a string
       io:fwrite("~p~n", [D]),
+      dbloop(D);
+    {From, match, Element} -> 
+      Response = match_recursor(D, Element),
+      From ! {reply, Response},
       dbloop(D);
     Eh -> io:fwrite("What?"), ok
   end.
@@ -112,5 +124,13 @@ read_recursor(D, Key) ->
   case (Key == element(1, H)) of
     true -> {ok, H};
     false -> read_recursor(T, Key)
+  end.
+
+match_recursor([], Element) -> []; 
+match_recursor(D, Element) ->
+  [H | T] = D,
+  case(Element == element(2, H)) of
+    true -> [element(1, H) | match_recursor(T, Element)];
+    false -> match_recursor(T, Element)
   end.
  
