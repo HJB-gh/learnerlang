@@ -6,7 +6,7 @@
 %start and init functions create an initialize the server
 
 start() -> 
-  register(frequency, spawn(frequency, init, [])).
+  register(frequency, spawn(frequency, init, [])). %why the ufck does register return true?
 
 init() ->
   Freqs = {get_frequencies(), []},
@@ -40,7 +40,12 @@ loop(Frequencies) ->
       NewFrequencies = deallocate(Frequencies, Freq),
       reply(Pid, ok),
       loop(NewFrequencies);
-    {request, Pid, stop} -> 
+    {request, Pid, stop} when length(element(2,Frequencies)) /= 0 ->  
+      %don't stop if there's still frequencies allocated 
+      reply(Pid, nah),
+      loop(Frequencies);
+    {request, Pid, stop} when length(element(2,Frequencies)) == 0 ->  
+      %don't stop if there's still frequencies allocated 
       reply(Pid, ok)
   end.
 
