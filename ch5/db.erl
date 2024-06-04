@@ -3,7 +3,6 @@
 -export([start/0, stop/0, write/2, delete/1, read/1, match/1, tdump/0]).
 -export([init/0]).
 
-%boilerplate for now, fleshed out tomorrow?
 start() -> 
   Pid = whereis(muh_db),
   case Pid of
@@ -13,84 +12,53 @@ start() ->
 
 %'information hiding' function - lets me avoid exporting dbloop.
 init() -> dbloop([]).
-%These interface functions could probably be refactored into a much nicer
-%structure with less code repetition
-stop() ->
-  Pid = whereis(muh_db),
-  case Pid of
-    undefined -> {error, not_started};
-    _Other -> Pid ! {self(), stop}, ok %not sure of this is where 'ok' should come from
-  end.
 
+stop() -> call(stop).
 %the write, delete, read, match functions are just 'interfaces'. See the 
 % unexported recursors below for actual functionality
-write(Key, Element) ->
+write(Key, Element) -> call({write, Key, Element}).
+tdump() -> call(tdump).
+delete(Key) -> call({delete, Key}).
+read(Key) -> call({read, Key}).
+match(Element) -> call({match, Element}).
+
+call(Msg) -> 
   Pid = whereis(muh_db),
   case Pid of
     undefined -> {error, not_started};
-    _Other -> Pid ! {self(), write, Key, Element}, ok 
-  %receive and timeout clause here for handling bad writes? Who cares?
+    _Other -> Pid ! {self(), Msg},
+      receive
+        {reply, R} -> R
+      after
+        5000 -> {error, timeout}
+      end
   end.
 
-tdump() ->
-  Pid = whereis(muh_db),
-  case Pid of
-    undefined -> {error, not_started};
-    _Other -> Pid ! {self(), tdump}, ok
-  end.
-
-delete(Key) -> 
-  Pid = whereis(muh_db),
-  case Pid of
-    undefined -> {error, not_started};
-    _Other -> Pid ! {self(), delete, Key}, ok
-  end.
-
-read(Key) -> 
-  Pid = whereis(muh_db),
-  case Pid of
-    undefined -> {error, not_started};
-    _Other -> Pid ! {self(), read, Key},
-              receive
-                {reply, R} -> R
-              after
-                5000 -> {error, timeout}
-              end
-  end.
-
-match(Element) -> 
-  Pid = whereis(muh_db),
-  case Pid of
-    undefined -> {error, not_started};
-    _Other -> Pid ! {self(), match, Element},
-              receive
-                {reply, R} -> R
-              after
-                5000 -> {error, timeout}
-              end
-  end.
 
 dbloop(D) ->
   receive
     {From, stop} -> 
       unregister(muh_db), 
       io:fwrite("~p sent 'stop' command~n", [From]),
-      io:fwrite("stopping~n");
-    {From, write, Key, Element} -> %type checking for K? Try catch? Who cares? 
-      %This is untested
+      io:fwrite("stopping~n"),
+      From ! {reply, ok};
+    {From, {write, Key, Element}} -> %type checking for K? Try catch? Who cares? 
       NewD = write_recursor(D, Key, Element),
+      From ! {reply, ok},
       dbloop(NewD);  
-    {From, delete, Key} ->
+    {From, {delete, Key}} ->
       NewD = del_recursor(D, Key),
+      From ! {reply, ok},
       dbloop(NewD);
-    {From, read, Key} -> 
+    {From, {read, Key}} -> 
       Response = read_recursor(D, Key),
       From ! {reply, Response},
       dbloop(D);
     {From, tdump} -> %dugging, dumps entire D as a string
       io:fwrite("~p~n", [D]),
+      From ! {reply, ok},
       dbloop(D);
-    {From, match, Element} -> 
+    {From, {match, Element}} -> 
       Response = match_recursor(D, Element),
       From ! {reply, Response},
       dbloop(D);
