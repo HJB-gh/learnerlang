@@ -38,7 +38,7 @@ call(Message) ->
     {reply, Reply} -> Reply
   end.
 
-%Main loop
+%Main loop - manage receiving Pids in here?
 loop(Frequencies) ->
   receive
     {request, Pid, allocate} ->
@@ -46,7 +46,7 @@ loop(Frequencies) ->
       reply(Pid, Reply),
       loop(NewFrequencies);
     {request, Pid, {deallocate, Freq}} ->
-      NewFrequencies = deallocate(Frequencies, Freq),
+      NewFrequencies = deallocate(Frequencies, Freq, Pid),
       reply(Pid, ok),
       loop(NewFrequencies);
     {request, Pid, stop} when length(element(2,Frequencies)) /= 0 ->  
@@ -64,9 +64,8 @@ loop(Frequencies) ->
 reply(Pid, Reply) ->
   Pid ! {reply, Reply}. 
 
-%I'm not sure what impact the lists functions have on performance. Don't care atm
-%these nested structures and the radical difference between allocate/0 and allocate/2
-%strike me as really ugly.
+%I'm not sure what impact the lists functions have on performance. Don't care tbh
+%god damn these functions are ugly.
 allocate({[], Allocated}, _Pid) ->
   {{[], Allocated}, {error, no_frequency}};
 allocate({[Freq | Free], Allocated}, Pid) ->
@@ -74,14 +73,16 @@ allocate({[Freq | Free], Allocated}, Pid) ->
   %If it exists, stick Freq in it, reply.
   %If it doesn't exist, create it, stick freq in it, reply.
   %What about the three frequency limit?
-  A = lists:keysearch(Pid, 1, Allocated)
+  A = lists:keysearch(Pid, 1, Allocated),
   case A of 
-    {value, {_P, Freqs}} ->
+    {value, {_P, Freqs}} when length(Freqs) >= 3 ->
+      {{[Freq | Free], Allocated}, {error, allocation_limit}};
+    {value, {_P, Freqs}} when length(Freqs) < 3 ->
       NewFreqs = [Freq | Freqs],
       NewAllocated = lists:keystore(Pid, 1, Allocated, {Pid, NewFreqs}),
       {{Free, NewAllocated}, {ok, Freq}};
     false ->
-      NewAllocated =  [{Pid, [Freq] | Allocated],
+      NewAllocated = [{Pid, [Freq]} | Allocated],
       {{Free, NewAllocated}, {ok, Freq}}
   end
   .
@@ -90,13 +91,16 @@ deallocate({Free, Allocated}, Freq, Pid) ->
   %Check if Freq is valid, rare bit of defensive programming?
   %If Freq is valid continue.
   %If Freq is invalid, return {Free, Allocated}
-  A = lists:keysearch(Pid, 1, Allocated)
+  A = lists:keysearch(Pid, 1, Allocated),
   case A of 
+    {value, {_P, Freqs}} when (length(Freqs) == 1) and (element(1, Freqs) == Freq) ->
+      NewAllocated = lists:keydelete(Pid, 1, Allocated),
+      {[Freq | Free], NewAllocated};
     {value, {_P, Freqs}} ->
       NewFreqs = lists:delete(Freq, Freqs), 
       %What if the newfreqs is empty? Potential storage leak?
       NewAllocated = lists:keystore(Pid, 1, Allocated, {Pid, NewFreqs}),
-      {{Free, NewAllocated}, {ok, Freq}};
+      {[Freq | Free], NewAllocated};
     false ->
       {Free, Allocated} %this Pid has nothing alloc'd to it.
   end
