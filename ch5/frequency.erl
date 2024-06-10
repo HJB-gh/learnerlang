@@ -1,6 +1,6 @@
 %module copied from chapter 5, to be modded as per exercise 5.2
 -module(frequency).
--export([start/0, stop/0, allocate/0, deallocate/1]).
+-export([start/0, stop/0, allocate/0, deallocate/1, dumpallocs/0]).
 -export([init/0]).
 
 %Three things todo from the exercise. page 138.
@@ -9,7 +9,7 @@
 %2 Make sure that deallocating an unallocated frequency doesn't crash the
 %  server.
 %3 Make sure the server will only stop if no frequencies are alloc'd - DONE
-%4 Limit the number of allocatable frequencies per client to 3
+%4 Limit the number of allocatable frequencies per client to 3 - DONE
 %Erlang lists functions should be helpful here.
 
 %start and init functions create an initialize the server
@@ -29,6 +29,7 @@ get_frequencies() -> [10, 11, 12, 13, 14, 15].
 stop()        -> call(stop).
 allocate()    -> call(allocate).
 deallocate(Freq)  -> call({deallocate, Freq}). 
+dumpallocs()  -> call(dumpallocs).
 
 %hide message passing and protocol in functional interface.
 
@@ -56,8 +57,9 @@ loop(Frequencies) ->
     {request, Pid, stop} when length(element(2,Frequencies)) == 0 ->  
       %stop if there's still frequencies allocated 
       reply(Pid, ok);
-    dumpallocs ->
+    {request, Pid, dumpallocs} ->
       io:fwrite("~p~n", [Frequencies]),
+      reply(Pid, ok),
       loop(Frequencies)
   end.
 
