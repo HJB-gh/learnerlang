@@ -3,10 +3,19 @@
 -export([start/0, stop/0, allocate/0, deallocate/1]).
 -export([init/0]).
 
+%Three things todo from the exercise. page 138.
+%1 Ensure that only the client who allocated a frequency is allowed to
+%  deallocate it.
+%2 Make sure that deallocating an unallocated frequency doesn't crash the
+%  server.
+%3 Make sure the server will only stop if no frequencies are alloc'd - DONE
+%4 Limit the number of allocatable frequencies per client to 3
+%Erlang lists functions should be helpful here.
+
 %start and init functions create an initialize the server
 
 start() -> 
-  register(frequency, spawn(frequency, init, [])). %why the ufck does register return true?
+  register(frequency, spawn(frequency, init, [])).%why the ufck does register return true?
 
 init() ->
   Freqs = {get_frequencies(), []},
@@ -45,24 +54,51 @@ loop(Frequencies) ->
       reply(Pid, nah),
       loop(Frequencies);
     {request, Pid, stop} when length(element(2,Frequencies)) == 0 ->  
-      %don't stop if there's still frequencies allocated 
-      reply(Pid, ok)
+      %stop if there's still frequencies allocated 
+      reply(Pid, ok);
+    dumpallocs ->
+      io:fwrite("~p~n", [Frequencies]),
+      loop(Frequencies)
   end.
 
-%why does this need to be it's own function?
 reply(Pid, Reply) ->
   Pid ! {reply, Reply}. 
 
+%I'm not sure what impact the lists functions have on performance. Don't care atm
 %these nested structures and the radical difference between allocate/0 and allocate/2
 %strike me as really ugly.
 allocate({[], Allocated}, _Pid) ->
   {{[], Allocated}, {error, no_frequency}};
 allocate({[Freq | Free], Allocated}, Pid) ->
-  {{Free, [{Freq, Pid} | Allocated]}, {ok, Freq}}.
+  %Try to get list of frequencies allocated to Pid.
+  %If it exists, stick Freq in it, reply.
+  %If it doesn't exist, create it, stick freq in it, reply.
+  %What about the three frequency limit?
+  A = lists:keysearch(Pid, 1, Allocated)
+  case A of 
+    {value, {_P, Freqs}} ->
+      NewFreqs = [Freq | Freqs],
+      NewAllocated = lists:keystore(Pid, 1, Allocated, {Pid, NewFreqs}),
+      {{Free, NewAllocated}, {ok, Freq}};
+    false ->
+      NewAllocated =  [{Pid, [Freq] | Allocated],
+      {{Free, NewAllocated}, {ok, Freq}}
+  end
+  .
 
-%same goes for deallocate
-%I should remember the lists:keydelete function for later.
-deallocate({Free, Allocated}, Freq) ->
-  NewAllocated=lists:keydelete(Freq, 1, Allocated),
-  {[Freq | Free], NewAllocated}.
+deallocate({Free, Allocated}, Freq, Pid) ->
+  %Check if Freq is valid, rare bit of defensive programming?
+  %If Freq is valid continue.
+  %If Freq is invalid, return {Free, Allocated}
+  A = lists:keysearch(Pid, 1, Allocated)
+  case A of 
+    {value, {_P, Freqs}} ->
+      NewFreqs = lists:delete(Freq, Freqs), 
+      %What if the newfreqs is empty? Potential storage leak?
+      NewAllocated = lists:keystore(Pid, 1, Allocated, {Pid, NewFreqs}),
+      {{Free, NewAllocated}, {ok, Freq}};
+    false ->
+      {Free, Allocated} %this Pid has nothing alloc'd to it.
+  end
+  .
 
