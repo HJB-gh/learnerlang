@@ -5,7 +5,7 @@
 
 %Three things todo from the exercise. page 138.
 %1 Ensure that only the client who allocated a frequency is allowed to
-%  deallocate it.
+%  deallocate it. - not sure how to check this
 %2 Make sure that deallocating an unallocated frequency doesn't crash the
 %  server.
 %3 Make sure the server will only stop if no frequencies are alloc'd - DONE
@@ -67,7 +67,7 @@ reply(Pid, Reply) ->
   Pid ! {reply, Reply}. 
 
 %I'm not sure what impact the lists functions have on performance. Don't care tbh
-%god damn these functions are ugly.
+%allocate is an ugly function but it works.
 allocate({[], Allocated}, _Pid) ->
   {{[], Allocated}, {error, no_frequency}};
 allocate({[Freq | Free], Allocated}, Pid) ->
@@ -89,22 +89,27 @@ allocate({[Freq | Free], Allocated}, Pid) ->
   end
   .
 
+%deallocate is an ugly function and it doesn't work.
+%nothing allocated
+deallocate({Free, []}, _F, _P) -> {Free, []};
+%something allocated
 deallocate({Free, Allocated}, Freq, Pid) ->
   %Check if Freq is valid, rare bit of defensive programming?
-  %If Freq is valid continue.
-  %If Freq is invalid, return {Free, Allocated}
-  A = lists:keysearch(Pid, 1, Allocated),
+  A = lists:keyfind(Pid, 1, Allocated),
   case A of 
-    {value, {_P, Freqs}} when (length(Freqs) == 1) and (element(1, Freqs) == Freq) ->
-      NewAllocated = lists:keydelete(Pid, 1, Allocated),
-      {[Freq | Free], NewAllocated};
-    {value, {_P, Freqs}} ->
-      NewFreqs = lists:delete(Freq, Freqs), 
-      %What if the newfreqs is empty? Potential storage leak?
-      NewAllocated = lists:keystore(Pid, 1, Allocated, {Pid, NewFreqs}),
-      {[Freq | Free], NewAllocated};
-    false ->
-      {Free, Allocated} %this Pid has nothing alloc'd to it.
+    {_, Freqs} when (length(Freqs) == 1) and (element(1,Freqs) == Freq) -> 
+      {[Freq | Free], lists:keydelete(Pid, 1, Allocated)};
+    {_, Freqs} when (length(Freqs) == 1) and (element(1,Freqs) /= Freq) -> 
+      {Free, Allocated}; %make no changes
+    {_, Freqs} when length(Freqs) /= 1 ->
+      %nested case statements suck
+      B = lists:member(Freq,Freqs),
+      case B of
+        true -> {[Freq | Free], 
+                  lists:keystore(Pid, 1, Allocated, {Pid, lists:delete(Freq, Freqs)})};
+        false -> {Free, Allocated} %pid has something alloc'd to it, but not Freq.
+      end;
+    false -> {Free, Allocated} %pid had nothing alloc'd to it.
   end
   .
 
