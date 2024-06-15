@@ -32,11 +32,17 @@ deallocate(Freq)  -> call({deallocate, Freq}).
 dumpallocs()  -> call(dumpallocs).
 
 %hide message passing and protocol in functional interface.
-
+%dumbass
 call(Message) ->
-  frequency ! {request, self(), Message},
-  receive
-    {reply, Reply} -> Reply
+  Pid = whereis(frequency),
+  case Pid of
+    undefined -> {error, not_started};
+    _Other -> Pid ! {request, self(), Message},
+      receive
+        {reply, Reply} -> Reply
+      after 
+        5000 -> {error, timeout}
+      end
   end.
 
 %Main loop - manage receiving Pids in here?
@@ -58,7 +64,7 @@ loop(Frequencies) ->
       %stop if there's still frequencies allocated 
       reply(Pid, ok);
     {request, Pid, dumpallocs} ->
-      io:fwrite("~p~n", [Frequencies]),
+      io:fwrite("~w~n", [Frequencies]),
       reply(Pid, ok),
       loop(Frequencies)
   end.
@@ -97,10 +103,10 @@ deallocate({Free, Allocated}, Freq, Pid) ->
   %Check if Freq is valid, rare bit of defensive programming?
   A = lists:keyfind(Pid, 1, Allocated),
   case A of 
-    {_, Freqs} when (length(Freqs) == 1) and (element(1,Freqs) == Freq) -> 
+    {_, Freqs} when (length(Freqs) == 1) and (hd(Freqs) == Freq) -> 
       {[Freq | Free], lists:keydelete(Pid, 1, Allocated)};
-    {_, Freqs} when (length(Freqs) == 1) and (element(1,Freqs) /= Freq) -> 
-      {Free, Allocated}; %make no changes
+    {_, Freqs} when (length(Freqs) == 1) and (hd(Freqs) /= Freq) -> 
+      {Free, Allocated}; %make no change
     {_, Freqs} when length(Freqs) /= 1 ->
       %nested case statements suck
       B = lists:member(Freq,Freqs),
