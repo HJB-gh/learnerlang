@@ -19,7 +19,8 @@ start() ->
 
 init() ->
   Freqs = {get_frequencies(), []},
-  loop(Freqs).
+  loop(Freqs),
+  ok.
 
 %hard coded :(
 get_frequencies() -> [10, 11, 12, 13, 14, 15].
