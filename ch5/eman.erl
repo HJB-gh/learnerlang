@@ -27,7 +27,7 @@ terminate([{Handler, Data} | Rest]) ->
 %
 
 add_handler(Name, Handler, InitData) ->
-  call(name, {add_handler, Handler, InitData}).
+  call(Name, {add_handler, Handler, InitData}).
 
 delete_handler(Name, Handler) ->
   call(Name, {delete_handler, Handler}).
@@ -49,7 +49,7 @@ handle_msg({add_handler, Handler, InitData}, LoopData) ->
   {ok, [{Handler, Handler:init(InitData)} | LoopData]};
 
 handle_msg({delete_handler, Handler}, LoopData) ->
-  case lists:keysearch(Hander, 1, LoopData) of
+  case lists:keysearch(Handler, 1, LoopData) of
     false ->
       {{error, instance}, LoopData};
     {value, {Handler, Data}} ->
