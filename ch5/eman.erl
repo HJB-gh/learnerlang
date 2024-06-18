@@ -1,7 +1,7 @@
 %ex 5.3
 -module(eman).
 -export([start/2, stop/1]). 
--export([send_event/2, add_handler/3, delete_handler/2, get_data/2]).
+-export([send_event/2, add_handler/3, swap_handlers/3, delete_handler/2, get_data/2]).
 -export([init/1]).%Why are we exporting init?
 
 start(Name, HandlerList) ->
@@ -38,12 +38,15 @@ get_data(Name, Handler) ->
 send_event(Name, Event) ->
   call(Name, {send_event, Event}).
 
+swap_handlers(Name, OldHandler, NewHandler) ->
+  call(Name, {swap, OldHandler, NewHandler}).
+
 %
 % end Client functions
 %
 
 %
-% Message handling functions
+% Message handling functions, feels like it's abusing the pattern matching?
 %
 handle_msg({add_handler, Handler, InitData}, LoopData) ->
   {ok, [{Handler, Handler:init(InitData)} | LoopData]};
@@ -65,7 +68,18 @@ handle_msg({get_data, Handler}, LoopData) ->
   end;
 
 handle_msg({send_event, Event}, LoopData) ->
-  {ok, event(Event, LoopData)}.
+  {ok, event(Event, LoopData)};
+
+handle_msg({swap, OldHandler, NewHandler}, LoopData) ->
+  %check if OldHandler is actually even in the list
+  case lists:keyseach(OldHandler, 1, LoopData) of
+    false 
+      -> {{error, instance}, LoopData};
+    {value, {OldHandler, Data}} ->
+      T = OldHandler:terminate(Data),
+      NewLoopData = lists:keydelete(OldHandler, 1, LoopData),
+      {ok, [{NewHandler, NewHandler:init(T)} | NewLoopData]}
+  end.
 
 event(_Event, []) -> [];
 event(Event, [{Handler, Data} | Rest]) ->
