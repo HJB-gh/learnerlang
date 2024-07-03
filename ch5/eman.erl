@@ -5,7 +5,9 @@
 -export([start/2, stop/1]). 
 -export([send_event/2, add_handler/3, swap_handlers/3, delete_handler/2, get_data/2]).
 -export([init/1]).%Why are we exporting init?
-
+%the handler structure is basically a list of tuples, each tuple consisting of
+%the handler module name, and related handler data. This leads to a weird structure
+%wherein the handlers don't actually hold onto their own data. This manager does.
 start(Name, HandlerList) ->
   register(Name, spawn(eman, init, [HandlerList])), ok.
 
