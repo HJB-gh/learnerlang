@@ -1,0 +1,22 @@
+To try out eman, io_handler, and log_handler - do the following:
+Start the event manager with the log_handler. Then add and delete the io_handler
+Between this, generate a few alaw events and test the otehr cleint functions
+implemented in the event manager (eman).
+Sample commands as follows:
+
+eman:start(alarm,[{log_handler,"AlarmLog"}]).
+
+eman:send_event(alarm,{raise_alarm, 10, cabinet_open}).
+
+eman:add_handler(alarm, io_handler, 1).
+
+eman:send_event(alarm,{clear_alarm, 10, cabinet_open}).
+
+eman:send_event(alarm,{event, 156, link_up}).
+
+eman:get_data(alarm, io_handler).
+
+eman:delete_handler(alarm, stats_handler). 
+^^^This should return an error
+
+eman:stop(alarm).

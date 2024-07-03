@@ -1,4 +1,6 @@
 %ex 5.3
+%It is a very bad idea to leave large gaps of time between working on stuff,
+%I always forget where I get to.
 -module(eman).
 -export([start/2, stop/1]). 
 -export([send_event/2, add_handler/3, swap_handlers/3, delete_handler/2, get_data/2]).
@@ -47,6 +49,7 @@ swap_handlers(Name, OldHandler, NewHandler) ->
 
 %
 % Message handling functions, feels like it's abusing the pattern matching?
+% Remember: LoopData is the list of event handlers.
 %
 handle_msg({add_handler, Handler, InitData}, LoopData) ->
   {ok, [{Handler, Handler:init(InitData)} | LoopData]};
