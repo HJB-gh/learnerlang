@@ -7,7 +7,7 @@
 -module(phoneFSM).
 -export([start/0, stop/0]).
 -export([pickup/0, putdown/0, dial/1]).
-
+%Do i need to review the 'shell' section of the book to test this?
 %idle and ringing number implemented from book
 idle() ->
   receive
