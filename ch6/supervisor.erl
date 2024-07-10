@@ -18,4 +18,27 @@ start_children([{M, F, A} | ChildSpecList]) ->
     _ ->
       start_children(ChildSpecList)
   end.
+
+restart_child(Pid, ChildList) ->
+  {value, {Pid, {M,F,A}}} = lists:keysearch(Pid, 1, ChildList),
+  {ok, NewPid} = apply(M,F,A),
+  [{NewPid, {M,F,A}} | lists:keydelete(Pid, 1, ChildList)].
+
+loop(ChildList) ->
+  receive
+    {'EXIT', Pid, _Reason} ->
+      NewChildList = restart_child(Pid, ChildList),
+      loop(NewChildList);
+    {stop, From} ->
+      From ! {reply, terminate(ChildList)}
+  end.
+
+stop(Name) ->
+  Name ! {stop, self()},
+  receive {reply, Reply} -> Reply end.
+
+terminate([{Pid, _} | ChildList]) ->
+  exit(Pid, kill),
+  terminate(ChildList);
+terminate(_ChildList) -> ok. 
     
