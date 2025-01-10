@@ -6,7 +6,9 @@
 %what's with this collection of exports?
 
 start() ->
-  register(mutex, spawn(?MODULE, init [])).
+  %This should be checking for registered processes called mutex before
+  %calling register.
+  register(mutex, spawn(?MODULE, init, [])).
 
 stop() ->
   mutex ! stop.
@@ -19,21 +21,24 @@ signal() ->
   mutex ! {signal, self()}, ok.
 
 init() ->
+  process_flag(trap_exit, true), %lets me treat exits like messages
   free().
 
 free() ->
   receive
     {wait, Pid} ->
+      %try catch link here, using Pid
       Pid ! ok,
       busy(Pid);
     stop ->
       terminate()
   end.
 
-busy(Pid) ->
+busy(Pid) -> %Interesting use of pattern matching here.
   receive
     {signal, Pid} ->
       free()
+    %handle EXIT message here.
   end.
 
 terminate() ->
