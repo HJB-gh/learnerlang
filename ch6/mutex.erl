@@ -6,9 +6,12 @@
 %what's with this collection of exports?
 
 start() ->
-  %This should be checking for registered processes called mutex before
-  %calling register.
-  register(mutex, spawn(?MODULE, init, [])).
+  Pid = whereis(mutex),
+  case Pid of
+    undefined -> register(mutex, spawn(?MODULE, init, [])), ok;
+    %what is this ?MODULE thing? Look this up later
+    _Other -> io:fwrite("mutex already waiting.~n")
+  end.
 
 stop() ->
   mutex ! stop.
@@ -28,23 +31,33 @@ free() ->
   receive
     {wait, Pid} ->
       %try catch link here, using Pid
-      Pid ! ok,
-      busy(Pid);
+      %try catch is found on page 70
+      %I've got no idea how to test this properly
+      try link(Pid) of
+        _Whatever -> Pid ! ok,
+                     busy(Pid)
+      catch
+        _:_ -> io:fwrite("welp.~n"),
+               free()
+      end;
     stop ->
       terminate()
   end.
 
-busy(Pid) -> %Interesting use of pattern matching here.
+busy(Pid) -> 
   receive
     {signal, Pid} ->
+      free();
+    %handle EXIT message here. - just in case the linked process crashes.
+    {'EXIT', _Pid, R} -> 
+      io:fwrite("EXIT signal received: ~p~n",[R]),
       free()
-    %handle EXIT message here.
   end.
 
 terminate() ->
   receive
     {wait, Pid} ->
-      exit(Pid, kill),
+      exit(Pid, mutex_is_kill),
       terminate()
   after
     0 -> ok
