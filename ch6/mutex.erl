@@ -1,4 +1,7 @@
 %Copied from chapter 5 in the book, to be used for exercise 6.2
+%I really have no good way of testing this, I would need to start a couple
+%of different processes to queue for the mutex, then variously crash/exit them
+%with the mutex program in different states
 -module(mutex).
 -export([start/0, stop/0]).
 -export([wait/0, signal/0]).
@@ -14,13 +17,16 @@ start() ->
   end.
 
 stop() ->
+  %should be looking for pid here as well.
   mutex ! stop.
 
 wait() ->
+  %and here.
   mutex ! {wait, self()},
   receive ok -> ok end.
 
 signal() ->
+  %and here.
   mutex ! {signal, self()}, ok.
 
 init() ->
