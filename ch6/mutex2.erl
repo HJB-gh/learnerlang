@@ -37,16 +37,7 @@ init() ->
 free() ->
   receive
     {wait, Pid} ->
-      %try catch link here, using Pid
-      %try catch is found on page 70
-      %Need to change this to erlang:monitor(item, Type)
-      try link(Pid) of
-        _Whatever -> Pid ! ok,
-                     busy(Pid)
-      catch
-        _:_ -> io:fwrite("welp.~n"),
-               free()
-      end;
+      erlang:monitor(process, Pid)
     stop ->
       terminate()
   end.
@@ -56,15 +47,21 @@ busy(Pid) ->
     {signal, Pid} ->
       free();
     %handle EXIT message here. - just in case the linked process crashes.
+    %also need to be waiting for 'DOWN' messages now
     {'EXIT', _Pid, R} -> 
       io:fwrite("EXIT signal received: ~p~n",[R]),
       free()
   end.
 
+%remember this cleanup idiom, why am I cleaning up like this, 
+% wouldn't receive _ -> terminate be better?
 terminate() ->
   receive
+    %clean up queue
     {wait, Pid} ->
       exit(Pid, mutex_is_kill),
+      terminate()
+    {'EXIT', _Pid, _} ->
       terminate()
   after
     0 -> ok

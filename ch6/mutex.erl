@@ -53,9 +53,16 @@ free() ->
 busy(Pid) -> 
   receive
     {signal, Pid} ->
+      unlink(Pid), %should be try/catched?
+      %clean up message queue
+      receive
+        {'EXIT', Pid, _} -> true
+      after 
+        0 -> true
+      end,
       free();
     %handle EXIT message here. - just in case the linked process crashes.
-    {'EXIT', _Pid, R} -> 
+    {'EXIT', Pid, R} -> 
       io:fwrite("EXIT signal received: ~p~n",[R]),
       free()
   end.
@@ -64,6 +71,8 @@ terminate() ->
   receive
     {wait, Pid} ->
       exit(Pid, mutex_is_kill),
+      terminate()
+    {'EXIT', _Pid, _} ->
       terminate()
   after
     0 -> ok
