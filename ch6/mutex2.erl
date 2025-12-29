@@ -53,16 +53,10 @@ busy(Pid) ->
       free()
   end.
 
-%remember this cleanup idiom, why am I cleaning up like this, 
-% wouldn't receive _ -> terminate be better?
+%remember this cleanup idiom
 terminate() ->
   receive
-    %clean up queue
-    {wait, Pid} ->
-      exit(Pid, mutex_is_kill),
-      terminate()
-    {'EXIT', _Pid, _} ->
-      terminate()
+    _Z -> terminate()
   after
     0 -> ok
   end.
